@@ -21,8 +21,6 @@ public class RootController(
     [HttpGet("root/{latin}")]
     public async Task<IActionResult> Get([FromRoute, StringLength(5, MinimumLength = 3), Required] string latin)
     {
-        //TODO: Add validation.
-
         var cacheKey = Request.GetEncodedPathAndQuery();
 
         try
@@ -79,8 +77,6 @@ public class RootController(
     [HttpGet("root/{latin}/plain")]
     public async Task<IActionResult> GetPlain([FromRoute, StringLength(5, MinimumLength = 3), Required] string latin)
     {
-        //TODO: Add validation.
-
         var cacheKey = Request.GetEncodedPathAndQuery();
 
         try
@@ -170,14 +166,16 @@ public class RootController(
             }
 
 
-            var roots = await db.QRoots.Include(r => r.Words).OrderBy(r => r.Words.Count)
+            var data = await db.QRoots
                 .AsNoTracking()
-                .IgnoreAutoIncludes()
-                .AsSplitQuery()
+                .Select(r => new WithWordCount
+                {
+                    Latin = r.TextInLatin,
+                    Text = r.Text,
+                    Occurrences = r.Words.Count
+                })
+                .OrderBy(r => r.Occurrences)
                 .ToListAsync();
-
-
-            var data = roots.Select(r => r.ToWithWordCount()).ToList();
 
             var savedCacheRow = await cacheService.Save(cacheKey, data);
 

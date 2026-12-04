@@ -27,14 +27,7 @@ public class MainCacheService(ScriptiumDbContext context) : ICacheService
 
         if (cache == null) return null;
 
-        var record = new Util.CacheRecord
-        {
-            Cache = cache,
-            FetchedAt = DateTime.UtcNow
-        };
-
-        await context.Set<Util.CacheRecord>().AddAsync(record);
-        await context.SaveChangesAsync();
+        await RecordFetch(cache);
 
         return cache.Data;
     }
@@ -42,12 +35,18 @@ public class MainCacheService(ScriptiumDbContext context) : ICacheService
     public async Task<Util.Cache?> GetPlainCache(string url)
     {
         var cache = await context.Caches
-            .Include(c => c.Records)
             .FirstOrDefaultAsync(c => c.Url == url);
 
         if (cache is null)
             return null;
 
+        await RecordFetch(cache);
+
+        return cache;
+    }
+
+    private async Task RecordFetch(Util.Cache cache)
+    {
         var record = new Util.CacheRecord
         {
             Cache = cache,
@@ -56,9 +55,6 @@ public class MainCacheService(ScriptiumDbContext context) : ICacheService
 
         await context.Set<Util.CacheRecord>().AddAsync(record);
         await context.SaveChangesAsync();
-
-
-        return cache;
     }
 
     public async Task<SerializedCache<T>?> Get<T>(string url)
@@ -73,15 +69,6 @@ public class MainCacheService(ScriptiumDbContext context) : ICacheService
             var serialized = JsonSerializer.Deserialize<T>(rawCache.Data, JsonOptions);
 
             ArgumentNullException.ThrowIfNull(serialized);
-
-            var record = new Util.CacheRecord
-            {
-                Cache = rawCache,
-                FetchedAt = DateTime.UtcNow
-            };
-
-            await context.Set<Util.CacheRecord>().AddAsync(record);
-            await context.SaveChangesAsync();
 
             return new SerializedCache<T>(rawCache, serialized);
         }
