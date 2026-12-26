@@ -78,6 +78,9 @@ public class MainCacheService(ScriptiumDbContext context) : ICacheService
         catch (Exception ex)
         {
             Console.WriteLine($"Cache Deserialization Error ({url}): {ex.Message}");
+
+            // Unreadable, e.g. written before a field was added: let Save replace it at once.
+            rawCache.UpdatedAt = DateTime.UnixEpoch;
             return null;
         }
     }
