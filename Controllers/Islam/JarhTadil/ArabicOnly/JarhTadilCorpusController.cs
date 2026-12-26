@@ -43,7 +43,7 @@ public class JarhTadilCorpusController(
                 .OrderByDescending(n => n.HadithCount).ThenBy(n => n.Id)
                 .Take(24).ToPlain().ToListAsync(),
             TopScholars = await db.HAoScholars.AsNoTracking()
-                .OrderByDescending(s => s.StatementCount).ThenBy(s => s.Id)
+                .OrderByDescending(s => s.Statements.Count).ThenBy(s => s.Id)
                 .Take(12).ToPlain().ToListAsync(),
         };
     });

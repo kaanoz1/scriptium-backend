@@ -70,7 +70,7 @@ public class NarratorController(
                     Name = s.Scholar.Name,
                     DeathYear = s.Scholar.DeathYear,
                     RankNo = s.Scholar.RankNo,
-                    StatementCount = s.Scholar.StatementCount,
+                    StatementCount = s.Scholar.Statements.Count,
                 },
             })
             .ToListAsync();

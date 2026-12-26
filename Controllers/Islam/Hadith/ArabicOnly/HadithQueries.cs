@@ -87,7 +87,7 @@ public static class HadithQueries
             Name = s.Name,
             DeathYear = s.DeathYear,
             RankNo = s.RankNo,
-            StatementCount = s.StatementCount,
+            StatementCount = s.Statements.Count,
         });
 
     /// <summary>Teacher (or student) links of a narrator, most frequent first.</summary>

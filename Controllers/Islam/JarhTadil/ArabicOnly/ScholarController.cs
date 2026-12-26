@@ -19,7 +19,7 @@ public class ScholarController(
     public Task<IActionResult> List() => Cached<ScholarList>(async () => new ScholarList
     {
         Scholars = await db.HAoScholars.AsNoTracking()
-            .OrderByDescending(s => s.StatementCount).ThenBy(s => s.Id)
+            .OrderByDescending(s => s.Statements.Count).ThenBy(s => s.Id)
             .ToPlain().ToListAsync(),
     });
 
@@ -38,7 +38,7 @@ public class ScholarController(
                 DeathYear = s.DeathYear,
                 RankNo = s.RankNo,
                 Rank = s.Rank,
-                StatementCount = s.StatementCount,
+                StatementCount = s.Statements.Count,
                 Notes = s.Notes,
             })
             .FirstOrDefaultAsync());
