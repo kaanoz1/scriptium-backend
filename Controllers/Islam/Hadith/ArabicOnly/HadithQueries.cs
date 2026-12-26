@@ -195,7 +195,7 @@ public static class HadithQueries
     public static (int Skip, int Take) Paging(int page, int pageSize)
     {
         var take = Math.Clamp(pageSize, 1, MaxPageSize);
-        var p = Math.Max(page, 1);
+        var p = Math.Clamp(page, 1, int.MaxValue / take);
         return ((p - 1) * take, take);
     }
 
