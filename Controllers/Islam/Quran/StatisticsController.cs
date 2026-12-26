@@ -6,6 +6,7 @@ using ScriptiumBackend.Db;
 using ScriptiumBackend.Dto.Derived.Islam.Quranic.Chapter;
 using ScriptiumBackend.Dto.Derived.Islam.Quranic.Verse;
 using ScriptiumBackend.Services.ServiceInterfaces;
+using ScriptiumBackend.Utils;
 using Quranic = ScriptiumBackend.Dto.Derived.Islam.Quranic;
 
 namespace ScriptiumBackend.Controllers.Islam.Quran;
@@ -35,7 +36,7 @@ public class StatisticsController(
 
             var topUrls = await db.CacheRecords
                 .Include(r => r.Cache)
-                .Where(r => r.Cache.Url.Contains("/verse/"))
+                .Where(PageVisits.OfAnyVerse())
                 .GroupBy(r => r.Cache.Url)
                 .Select(g => new { Url = g.Key, Count = g.Count() })
                 .OrderByDescending(x => x.Count)
@@ -107,7 +108,6 @@ public class StatisticsController(
     {
         var cacheKey = Request.GetEncodedPathAndQuery();
         const int dayHistoryLimit = 365;
-        var targetUrlSegment = $"/verse/{chapterSequence}/{verseSequence}";
         var cutOffDate = DateTime.UtcNow.AddDays(-dayHistoryLimit);
 
         try
@@ -142,7 +142,8 @@ public class StatisticsController(
 
             var dailyStats = await db.CacheRecords
                 .Include(r => r.Cache)
-                .Where(r => r.Cache.Url.Contains(targetUrlSegment) && r.FetchedAt >= cutOffDate)
+                .Where(PageVisits.OfVerse(chapterSequence, verseSequence))
+                .Where(r => r.FetchedAt >= cutOffDate)
                 .GroupBy(r => r.FetchedAt.Date)
                 .Select(g => new DayRecord
                 {
@@ -182,7 +183,7 @@ public class StatisticsController(
 
             var topUrls = await db.CacheRecords
                 .Include(r => r.Cache)
-                .Where(r => r.Cache.Url.Contains("/chapter/") && !r.Cache.Url.Contains("/list"))
+                .Where(PageVisits.OfAnyChapter())
                 .GroupBy(r => r.Cache.Url)
                 .Select(g => new { Url = g.Key, Count = g.Count() })
                 .OrderByDescending(x => x.Count)
@@ -228,7 +229,6 @@ public class StatisticsController(
     {
         var cacheKey = Request.GetEncodedPathAndQuery();
         const int dayHistoryLimit = 365;
-        var targetUrlSegment = $"/chapter/{chapterSequence}";
         var cutOffDate = DateTime.UtcNow.AddDays(-dayHistoryLimit);
 
         try
@@ -249,7 +249,8 @@ public class StatisticsController(
 
             var dailyStats = await db.CacheRecords
                 .Include(r => r.Cache)
-                .Where(r => r.Cache.Url.Contains(targetUrlSegment) && r.FetchedAt >= cutOffDate)
+                .Where(PageVisits.OfChapter(chapterSequence))
+                .Where(r => r.FetchedAt >= cutOffDate)
                 .GroupBy(r => r.FetchedAt.Date)
                 .Select(g => new DayRecord
                 {
