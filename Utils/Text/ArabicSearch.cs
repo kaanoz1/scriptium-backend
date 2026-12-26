@@ -49,8 +49,12 @@ public static class ArabicSearch
     {
         var stems = new List<string> { term };
         // With or without the article: "صلاه" also finds "الصلاه" and vice versa.
-        if (term.StartsWith("ال") && term.Length > 3) stems.Add(term[2..]);
-        else stems.Add("ال" + term);
+        // "الله" is not an article plus "له", and particles such as "من" take none.
+        if (term.StartsWith("ال"))
+        {
+            if (term.Length > 4) stems.Add(term[2..]);
+        }
+        else if (!IsParticle(term)) stems.Add("ال" + term);
 
         var variants = new List<string>();
         foreach (var stem in stems)
@@ -67,6 +71,9 @@ public static class ArabicSearch
         return variants.Distinct().ToList();
     }
 
+    /// <summary>Words this short match as a whole: as a prefix they would match much of the corpus.</summary>
+    private static bool IsParticle(string term) => term.Length <= 2;
+
     /// <summary>
     /// Builds a <c>to_tsquery('simple', …)</c> string. Terms only contain
     /// characters <see cref="ArabicNormalizer"/> keeps (letters/digits), so they
@@ -82,7 +89,8 @@ public static class ArabicSearch
             if (mode == ArabicSearchMode.Smart)
             {
                 sb.Append('(');
-                sb.Append(string.Join(" | ", Variants(terms[i]).Select(v => v + ":*")));
+                var suffix = IsParticle(terms[i]) ? "" : ":*";
+                sb.Append(string.Join(" | ", Variants(terms[i]).Select(v => v + suffix)));
                 sb.Append(')');
             }
             else
@@ -102,9 +110,9 @@ public static class ArabicSearch
         ArabicSearchMode mode)
     {
         var (normalized, map) = ArabicNormalizer.NormalizeWithMap(original);
-        var forms = mode == ArabicSearchMode.Smart
-            ? terms.SelectMany(Variants).ToList()
-            : terms.ToList();
+        var smart = mode == ArabicSearchMode.Smart;
+        var words = terms.Where(t => !smart || IsParticle(t)).SelectMany(t => smart ? Variants(t) : [t]).ToHashSet();
+        var prefixes = terms.Where(t => smart && !IsParticle(t)).SelectMany(Variants).ToList();
 
         var ranges = new List<(int, int)>();
         var wordStart = 0;
@@ -115,9 +123,7 @@ public static class ArabicSearch
             if (i > wordStart)
             {
                 var word = normalized[wordStart..i];
-                var hit = mode == ArabicSearchMode.Smart
-                    ? forms.Any(f => word.StartsWith(f, StringComparison.Ordinal))
-                    : forms.Contains(word);
+                var hit = words.Contains(word) || prefixes.Any(p => word.StartsWith(p, StringComparison.Ordinal));
 
                 if (hit)
                 {
