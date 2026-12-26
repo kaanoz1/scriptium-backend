@@ -9,19 +9,27 @@ public class IndexingWorker(IServiceProvider serviceProvider, ILogger<IndexingWo
     : BackgroundService
 {
     private readonly TimeSpan _period = TimeSpan.FromDays(10);
+    private readonly TimeSpan _retryDelay = TimeSpan.FromMinutes(1);
 
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
         logger.LogInformation("Indexing Worker started.");
 
-        using var timer = new PeriodicTimer(_period);
-
-
-        await ProcessEmbeddings(stoppingToken);
-
-        while (await timer.WaitForNextTickAsync(stoppingToken))
+        while (!stoppingToken.IsCancellationRequested)
         {
-            await ProcessEmbeddings(stoppingToken);
+            var delay = _period;
+            try
+            {
+                await ProcessEmbeddings(stoppingToken);
+            }
+            catch (Exception ex) when (!stoppingToken.IsCancellationRequested)
+            {
+                // An exception that leaves this method would stop the whole API.
+                delay = _retryDelay;
+                logger.LogError(ex, "Indexing cycle failed. Retrying in {Delay}.", delay);
+            }
+
+            await Task.Delay(delay, stoppingToken);
         }
     }
 
