@@ -62,6 +62,7 @@ public class StatisticsController(
                 {
                     var verse = await db.QVerses
                         .AsNoTracking()
+                        .AsSplitQuery()
                         .Include(v => v.Chapter)
                         .Include(v => v.Chapter).ThenInclude(c => c.Meanings).ThenInclude(m => m.Language)
                         .Include(v => v.Words)
@@ -118,6 +119,7 @@ public class StatisticsController(
 
             var verse = await db.QVerses
                 .AsNoTracking()
+                .AsSplitQuery()
                 .Include(v => v.Chapter)
                 .Include(v => v.Chapter).ThenInclude(c => c.Meanings).ThenInclude(m => m.Language)
                 .Include(v => v.Words)
@@ -326,6 +328,7 @@ public class StatisticsController(
                 {
                     var verse = await db.QVerses
                         .AsNoTracking()
+                        .AsSplitQuery()
                         .Include(v => v.Chapter)
                         .Include(v => v.Chapter).ThenInclude(c => c.Meanings).ThenInclude(m => m.Language)
                         .Include(v => v.Words)
