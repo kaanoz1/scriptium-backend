@@ -49,7 +49,7 @@ public class HadithMeaningGroupController(
             Group = group,
             TopicPaths = await db.TopicPathsOfGroup(id, limit: 10),
             GradeDistribution = await hadiths.GradeDistribution(),
-            Books = await db.BookDistribution(hadiths, 30),
+            Books = await db.BookDistribution(hadiths, int.MaxValue),
             ChainCount = await db.HAoSanads.InGroup(id).CountAsync(),
             Companions = companions.Where(c => companionNarrators.ContainsKey(c.NarratorId))
                 .Select(c => new NarratorLinkItem { Narrator = companionNarrators[c.NarratorId], ChainCount = c.Count })
