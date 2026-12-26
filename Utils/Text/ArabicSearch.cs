@@ -30,12 +30,19 @@ public static class ArabicSearch
 
     public const int MaxTerms = 8;
 
-    /// <summary>Distinct normalised words of the query (at most <see cref="MaxTerms"/>).</summary>
-    public static List<string> Terms(string normalizedQuery) =>
-        normalizedQuery.Split(' ', StringSplitOptions.RemoveEmptyEntries)
-            .Distinct()
-            .Take(MaxTerms)
-            .ToList();
+    public const int MaxPhraseTerms = 50;
+
+    /// <summary>
+    /// Normalised words of the query. A phrase keeps every word in its place,
+    /// because dropping a repeated word would change what it matches.
+    /// </summary>
+    public static List<string> Terms(string normalizedQuery, ArabicSearchMode mode)
+    {
+        var words = normalizedQuery.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        return mode == ArabicSearchMode.Phrase
+            ? words.Take(MaxPhraseTerms).ToList()
+            : words.Distinct().Take(MaxTerms).ToList();
+    }
 
     /// <summary>All surface forms a term may take in <see cref="ArabicSearchMode.Smart"/> mode.</summary>
     public static List<string> Variants(string term)

@@ -30,7 +30,7 @@ public class HadithSearchController(
         [FromQuery] int page = 1,
         [FromQuery] int pageSize = 20) => Uncached<Paged<HadithListItem>>(async () =>
     {
-        var terms = ArabicSearch.Terms(ArabicNormalizer.Normalize(query));
+        var terms = ArabicSearch.Terms(ArabicNormalizer.Normalize(query), mode);
         if (terms.Count == 0 || terms.All(t => t.Length < 2))
             return new Paged<HadithListItem> { Items = [], Page = 1, PageSize = pageSize, TotalCount = 0 };
 
