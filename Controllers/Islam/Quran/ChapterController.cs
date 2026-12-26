@@ -80,7 +80,7 @@ public class ChapterController(
 
         try
         {
-            if (await cacheService.Get<WithVerses>(cacheKey) is { } serializedCache)
+            if (await cacheService.Get<Complete>(cacheKey) is { } serializedCache)
             {
                 logger.LogInformation("Cache has been found. Cache.Id: {Id}. Sending.", serializedCache.Raw.Id);
                 return Ok(new { data = serializedCache.Data });
