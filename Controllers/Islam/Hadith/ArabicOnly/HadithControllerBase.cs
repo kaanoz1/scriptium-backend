@@ -12,6 +12,8 @@ namespace ScriptiumBackend.Controllers.Islam.Hadith.ArabicOnly;
 /// </summary>
 public abstract class HadithControllerBase(ICacheService cacheService, ILogger logger) : Controller
 {
+    private static readonly TimeSpan DefaultLifetime = TimeSpan.FromDays(10);
+
     /// <summary>Serves from / stores into the URL cache.</summary>
     protected async Task<IActionResult> Cached<T>(Func<Task<T?>> build, string? keySuffix = null,
         TimeSpan? validFor = null) where T : class, ICacheable
@@ -19,13 +21,13 @@ public abstract class HadithControllerBase(ICacheService cacheService, ILogger l
         var cacheKey = Request.GetEncodedPathAndQuery() + (keySuffix ?? "");
         try
         {
-            if (await cacheService.Get<T>(cacheKey) is { } cached)
+            if (await cacheService.Get<T>(cacheKey, validFor ?? DefaultLifetime) is { } cached)
                 return Ok(new { data = cached.Data });
 
             var data = await build();
             if (data is null) return NotFound("Not found.");
 
-            await cacheService.Save(cacheKey, data, validFor);
+            await cacheService.Save(cacheKey, data, validFor ?? DefaultLifetime);
             return Ok(new { data });
         }
         catch (Exception ex)

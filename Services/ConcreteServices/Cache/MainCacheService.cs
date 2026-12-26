@@ -57,11 +57,14 @@ public class MainCacheService(ScriptiumDbContext context) : ICacheService
         await context.SaveChangesAsync();
     }
 
-    public async Task<SerializedCache<T>?> Get<T>(string url)
+    public async Task<SerializedCache<T>?> Get<T>(string url, TimeSpan? maxAge = null)
     {
         var rawCache = await this.GetPlainCache(url);
 
         if (rawCache is null)
+            return null;
+
+        if (maxAge is not null && DateTime.UtcNow - rawCache.UpdatedAt >= maxAge)
             return null;
 
         try

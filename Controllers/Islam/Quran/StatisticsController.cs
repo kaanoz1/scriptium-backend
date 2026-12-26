@@ -16,6 +16,8 @@ public class StatisticsController(
     ILogger<StatisticsController> logger,
     ICacheService cacheService) : Controller
 {
+    private static readonly TimeSpan CacheLifetime = TimeSpan.FromDays(1);
+
     [HttpGet("verses/top")]
     public async Task<IActionResult> GetTopVerses()
     {
@@ -24,7 +26,7 @@ public class StatisticsController(
 
         try
         {
-            if (await cacheService.Get<TopFetchedCountStatisticsOf<Quranic.Verse.UpToQuran>>(cacheKey) is
+            if (await cacheService.Get<TopFetchedCountStatisticsOf<Quranic.Verse.UpToQuran>>(cacheKey, CacheLifetime) is
                 { } serializedCache)
             {
                 logger.LogInformation("Cache has been found. Cache.Id: {Id}. Sending.", serializedCache.Raw.Id);
@@ -108,7 +110,7 @@ public class StatisticsController(
 
         try
         {
-            if (await cacheService.Get<DailyStatisticsOf<Quranic.Verse.UpToQuran>>(cacheKey) is { } serializedCache)
+            if (await cacheService.Get<DailyStatisticsOf<Quranic.Verse.UpToQuran>>(cacheKey, CacheLifetime) is { } serializedCache)
             {
                 logger.LogInformation("Cache has been found. Cache.Id: {Id}. Sending.", serializedCache.Raw.Id);
                 return Ok(new { data = serializedCache.Data });
@@ -167,7 +169,7 @@ public class StatisticsController(
 
         try
         {
-            if (await cacheService.Get<TopFetchedCountStatisticsOf<Quranic.Chapter.Complete>>(cacheKey) is
+            if (await cacheService.Get<TopFetchedCountStatisticsOf<Quranic.Chapter.Complete>>(cacheKey, CacheLifetime) is
                 { } serializedCache)
             {
                 logger.LogInformation("Cache has been found. Cache.Id: {Id}. Sending.", serializedCache.Raw.Id);
@@ -226,7 +228,7 @@ public class StatisticsController(
 
         try
         {
-            if (await cacheService.Get<DailyStatisticsOf<Quranic.Chapter.Complete>>(cacheKey) is { } serializedCache)
+            if (await cacheService.Get<DailyStatisticsOf<Quranic.Chapter.Complete>>(cacheKey, CacheLifetime) is { } serializedCache)
             {
                 logger.LogInformation("Cache has been found. Cache.Id: {Id}. Sending.", serializedCache.Raw.Id);
                 return Ok(new { data = serializedCache.Data });
@@ -275,7 +277,7 @@ public class StatisticsController(
 
         try
         {
-            if (await cacheService.Get<TopDetailedStatisticsOf<Quranic.Verse.UpToQuran>>(cacheKey) is { } serializedCache)
+            if (await cacheService.Get<TopDetailedStatisticsOf<Quranic.Verse.UpToQuran>>(cacheKey, CacheLifetime) is { } serializedCache)
             {
                 logger.LogInformation("Cache has been found. Cache.Id: {Id}. Sending.", serializedCache.Raw.Id);
                 return Ok(new { data = serializedCache.Data });
@@ -381,7 +383,7 @@ public class StatisticsController(
 
         try
         {
-            if (await cacheService.Get<TopDetailedStatisticsOf<Quranic.Chapter.Complete>>(cacheKey) is { } serializedCache)
+            if (await cacheService.Get<TopDetailedStatisticsOf<Quranic.Chapter.Complete>>(cacheKey, CacheLifetime) is { } serializedCache)
             {
                 logger.LogInformation("Cache has been found. Cache.Id: {Id}. Sending.", serializedCache.Raw.Id);
                 return Ok(new { data = serializedCache.Data });
