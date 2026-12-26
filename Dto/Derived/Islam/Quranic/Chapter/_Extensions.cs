@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using ScriptiumBackend.Dto.Derived.Islam.Quranic.Verse;
 using ScriptiumBackend.Dto.Sealed.Meaning;
+using ScriptiumBackend.Dto.Sealed.Transliteration;
 using ScriptiumBackend.Utils.Predefined.Model.Islam;
 
 
@@ -14,12 +15,14 @@ public static class Extensions
         public Complete ToCompleteDto()
         {
             ArgumentNullException.ThrowIfNull(chapter.Meanings);
+            ArgumentNullException.ThrowIfNull(chapter.Transliterations);
 
             return new Complete()
             {
                 Name = chapter.Name,
                 Sequence = chapter.Sequence,
                 Meanings = chapter.Meanings.Select(m => m.ToPlainDto()).ToList(),
+                Transliterations = chapter.Transliterations.Select(t => t.ToPlainDto()).ToList(),
             };
         }
 
@@ -27,6 +30,7 @@ public static class Extensions
         {
             ArgumentNullException.ThrowIfNull(chapter.Verses);
             ArgumentNullException.ThrowIfNull(chapter.Meanings);
+            ArgumentNullException.ThrowIfNull(chapter.Transliterations);
 
 
             return new WithVerses()
@@ -34,6 +38,7 @@ public static class Extensions
                 Name = chapter.Name,
                 Sequence = chapter.Sequence,
                 Meanings = chapter.Meanings.Select(m => m.ToPlainDto()).ToList(),
+                Transliterations = chapter.Transliterations.Select(t => t.ToPlainDto()).ToList(),
                 Verses = chapter.Verses.Select(v => v.ToCompleteDto()).ToList()
             };
         }
@@ -41,11 +46,13 @@ public static class Extensions
         public UpToQuran ToUpToQuranDto()
         {
             ArgumentNullException.ThrowIfNull(chapter.Meanings);
+            ArgumentNullException.ThrowIfNull(chapter.Transliterations);
 
 
             return new()
             {
                 Meanings = chapter.Meanings.Select(m => m.ToPlainDto()).ToList(),
+                Transliterations = chapter.Transliterations.Select(t => t.ToPlainDto()).ToList(),
                 Name = chapter.Name,
                 Sequence = chapter.Sequence,
                 Scripture = new QuranPlain(),
@@ -64,6 +71,7 @@ public static class Extensions
         public WithVerseCount ToVerseCountDto()
         {
             ArgumentNullException.ThrowIfNull(chapter.Meanings);
+            ArgumentNullException.ThrowIfNull(chapter.Transliterations);
             ArgumentNullException.ThrowIfNull(chapter.Verses);
 
             return new()
@@ -71,6 +79,7 @@ public static class Extensions
                 Name = chapter.Name,
                 Sequence = chapter.Sequence,
                 Meanings = chapter.Meanings.Select(m => m.ToPlainDto()).ToList(),
+                Transliterations = chapter.Transliterations.Select(t => t.ToPlainDto()).ToList(),
 
                 VerseCount = chapter.Verses.Where(v => v.Number > 0).ToList().Count,
             };

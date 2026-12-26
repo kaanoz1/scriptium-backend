@@ -12,5 +12,7 @@ public class Chapter : Abstract.Chapter
 
     [Required] public required List<Meaning> Meanings { get; init; }
 
+    [Required] public required List<Transliteration> Transliterations { get; init; }
+
     public required List<Verse> Verses { get; init; }
 }

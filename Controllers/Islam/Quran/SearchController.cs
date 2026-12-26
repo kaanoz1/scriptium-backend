@@ -67,6 +67,8 @@ public class SearchController(
                 
                 .Include(vt => vt.Verse)
                     .ThenInclude(v => v.Chapter).ThenInclude(c => c.Meanings).ThenInclude(m => m.Language)
+                .Include(vt => vt.Verse)
+                    .ThenInclude(v => v.Chapter).ThenInclude(c => c.Transliterations).ThenInclude(t => t.Language)
                 
                 .Include(vt => vt.Verse)
                     .ThenInclude(v => v.Transliterations).ThenInclude(t => t.Language)
@@ -140,6 +142,8 @@ public class SearchController(
                 
                 .Include(vt => vt.Verse)
                     .ThenInclude(v => v.Chapter).ThenInclude(c => c.Meanings).ThenInclude(m => m.Language)
+                .Include(vt => vt.Verse)
+                    .ThenInclude(v => v.Chapter).ThenInclude(c => c.Transliterations).ThenInclude(t => t.Language)
                 .Include(vt => vt.Verse)
                     .ThenInclude(v => v.Transliterations).ThenInclude(t => t.Language)
                 

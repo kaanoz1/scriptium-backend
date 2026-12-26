@@ -40,6 +40,8 @@ public class ChapterController(
                 .Include(c => c.Verses)
                 .Include(c => c.Meanings)
                 .ThenInclude(m => m.Language)
+                .Include(c => c.Transliterations)
+                .ThenInclude(t => t.Language)
                 .Include(v => v.Verses).ThenInclude(v => v.Translations).ThenInclude(t => t.Footnotes)
                 .Include(v => v.Verses).ThenInclude(v => v.Translations).ThenInclude(t => t.Language)
                 .Include(v => v.Verses).ThenInclude(v => v.Translations).ThenInclude(t => t.Translation)
@@ -90,6 +92,8 @@ public class ChapterController(
                 .AsSplitQuery()
                 .Include(c => c.Meanings)
                 .ThenInclude(m => m.Language)
+                .Include(c => c.Transliterations)
+                .ThenInclude(t => t.Language)
                 .FirstOrDefaultAsync(c => c.Sequence == chapterSequence);
 
             if (chapter is null)
@@ -131,6 +135,8 @@ public class ChapterController(
                 .AsSplitQuery()
                 .Include(c => c.Meanings)
                 .ThenInclude(m => m.Language)
+                .Include(c => c.Transliterations)
+                .ThenInclude(t => t.Language)
                 .Include(c => c.Verses).ToListAsync();
 
             var data = chapters.Select(c => c.ToVerseCountDto()).ToList();

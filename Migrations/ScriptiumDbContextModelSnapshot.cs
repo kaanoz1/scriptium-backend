@@ -18,7 +18,7 @@ namespace ScriptiumBackend.Migrations
         {
 #pragma warning disable 612, 618
             modelBuilder
-                .HasAnnotation("ProductVersion", "10.0.0")
+                .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "pg_trgm");
@@ -104,6 +104,33 @@ namespace ScriptiumBackend.Migrations
                         .IsUnique();
 
                     b.ToTable("mm_i_q_chapter__s_meanings", (string)null);
+                });
+
+            modelBuilder.Entity("ChapterTransliteration", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<long>("Id"));
+
+                    b.Property<short>("ChapterId")
+                        .HasColumnType("smallint")
+                        .HasColumnName("i_q_chapter_id");
+
+                    b.Property<long>("TransliterationId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("s_transliteration_id");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TransliterationId");
+
+                    b.HasIndex("ChapterId", "TransliterationId")
+                        .IsUnique();
+
+                    b.ToTable("mm_i_q_chapter__s_transliterations", (string)null);
                 });
 
             modelBuilder.Entity("MeaningScripture", b =>
@@ -1394,6 +1421,21 @@ namespace ScriptiumBackend.Migrations
                     b.HasOne("ScriptiumBackend.Model.Sealed.Meaning", null)
                         .WithMany()
                         .HasForeignKey("MeaningId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("ChapterTransliteration", b =>
+                {
+                    b.HasOne("ScriptiumBackend.Model.Derived.Islam.Quranic.Chapter", null)
+                        .WithMany()
+                        .HasForeignKey("ChapterId")
+                        .OnDelete(DeleteBehavior.NoAction)
+                        .IsRequired();
+
+                    b.HasOne("ScriptiumBackend.Model.Sealed.Transliteration", null)
+                        .WithMany()
+                        .HasForeignKey("TransliterationId")
                         .OnDelete(DeleteBehavior.NoAction)
                         .IsRequired();
                 });

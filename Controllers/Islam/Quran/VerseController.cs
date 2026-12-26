@@ -38,6 +38,7 @@ public class VerseController(
                 .AsSplitQuery()
                 .Include(v => v.Chapter)
                 .Include(v => v.Chapter).ThenInclude(c => c.Meanings).ThenInclude(m => m.Language)
+                .Include(v => v.Chapter).ThenInclude(c => c.Transliterations).ThenInclude(t => t.Language)
                 .Include(v => v.Words)
                 .Include(v => v.Words).ThenInclude(w => w.Roots)
                 .Include(v => v.Words).ThenInclude(w => w.Meanings).ThenInclude(w => w.Language)
@@ -93,6 +94,7 @@ public class VerseController(
                 .AsSplitQuery()
                 .Include(v => v.Chapter)
                 .Include(v => v.Chapter).ThenInclude(c => c.Meanings).ThenInclude(m => m.Language)
+                .Include(v => v.Chapter).ThenInclude(c => c.Transliterations).ThenInclude(t => t.Language)
                 .FirstOrDefaultAsync(v => v.Chapter.Sequence == chapterSequence && v.Number == verseSequence);
 
             if (verse is null)

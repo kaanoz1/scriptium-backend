@@ -53,6 +53,27 @@ public static class QuranConfiguration
 
                 j.HasIndex("ChapterId", "MeaningId").IsUnique();
             });
+
+            entity.HasMany(e => e.Transliterations).WithMany().UsingEntity(j =>
+            {
+                j.ToTable("mm_i_q_chapter__s_transliterations");
+
+                j.Property<long>("Id").ValueGeneratedOnAdd().HasColumnName("id");
+                j.HasKey("Id");
+
+                j.Property<short>("ChapterId").HasColumnName("i_q_chapter_id");
+                j.Property<long>("TransliterationId").HasColumnName("s_transliteration_id");
+
+                j.HasOne(typeof(Quranic.Chapter)).WithMany()
+                    .HasForeignKey("ChapterId")
+                    .OnDelete(DeleteBehavior.NoAction);
+
+                j.HasOne(typeof(Transliteration)).WithMany()
+                    .HasForeignKey("TransliterationId")
+                    .OnDelete(DeleteBehavior.NoAction);
+
+                j.HasIndex("ChapterId", "TransliterationId").IsUnique();
+            });
         });
 
         modelBuilder.Entity<Quranic.Verse>(entity =>

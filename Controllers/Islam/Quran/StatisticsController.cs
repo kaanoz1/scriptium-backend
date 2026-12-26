@@ -65,6 +65,7 @@ public class StatisticsController(
                         .AsSplitQuery()
                         .Include(v => v.Chapter)
                         .Include(v => v.Chapter).ThenInclude(c => c.Meanings).ThenInclude(m => m.Language)
+                        .Include(v => v.Chapter).ThenInclude(c => c.Transliterations).ThenInclude(t => t.Language)
                         .Include(v => v.Words)
                         .Include(v => v.Words).ThenInclude(w => w.Roots)
                         .Include(v => v.Words).ThenInclude(w => w.Meanings).ThenInclude(w => w.Language)
@@ -122,6 +123,7 @@ public class StatisticsController(
                 .AsSplitQuery()
                 .Include(v => v.Chapter)
                 .Include(v => v.Chapter).ThenInclude(c => c.Meanings).ThenInclude(m => m.Language)
+                .Include(v => v.Chapter).ThenInclude(c => c.Transliterations).ThenInclude(t => t.Language)
                 .Include(v => v.Words)
                 .Include(v => v.Words).ThenInclude(w => w.Roots)
                 .Include(v => v.Words).ThenInclude(w => w.Meanings).ThenInclude(w => w.Language)
@@ -200,6 +202,7 @@ public class StatisticsController(
                     var chapter = await db.QChapters
                         .AsNoTracking()
                         .Include(c => c.Meanings).ThenInclude(m => m.Language)
+                        .Include(c => c.Transliterations).ThenInclude(t => t.Language)
                         .FirstOrDefaultAsync(c => c.Sequence == seq);
 
                     if (chapter == null) continue;
@@ -239,6 +242,7 @@ public class StatisticsController(
             var chapter = await db.QChapters
                 .AsNoTracking()
                 .Include(c => c.Meanings).ThenInclude(m => m.Language)
+                .Include(c => c.Transliterations).ThenInclude(t => t.Language)
                 .FirstOrDefaultAsync(c => c.Sequence == chapterSequence);
 
             if (chapter is null) return NotFound("Chapter not found.");
@@ -331,6 +335,7 @@ public class StatisticsController(
                         .AsSplitQuery()
                         .Include(v => v.Chapter)
                         .Include(v => v.Chapter).ThenInclude(c => c.Meanings).ThenInclude(m => m.Language)
+                        .Include(v => v.Chapter).ThenInclude(c => c.Transliterations).ThenInclude(t => t.Language)
                         .Include(v => v.Words)
                         .Include(v => v.Words).ThenInclude(w => w.Roots)
                         .Include(v => v.Words).ThenInclude(w => w.Meanings).ThenInclude(w => w.Language)
@@ -435,6 +440,7 @@ public class StatisticsController(
                     var chapter = await db.QChapters
                         .AsNoTracking()
                         .Include(c => c.Meanings).ThenInclude(m => m.Language)
+                        .Include(c => c.Transliterations).ThenInclude(t => t.Language)
                         .FirstOrDefaultAsync(c => c.Sequence == seq);
 
                     if (chapter != null)

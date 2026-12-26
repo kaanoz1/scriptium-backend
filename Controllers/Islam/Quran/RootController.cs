@@ -51,6 +51,8 @@ public class RootController(
                 .ThenInclude(t => t.Language)
                 .Include(r => r.Words).ThenInclude(w => w.Verse).ThenInclude(v => v.Chapter)
                 .ThenInclude(c => c.Meanings).ThenInclude(m => m.Language)
+                .Include(r => r.Words).ThenInclude(w => w.Verse).ThenInclude(v => v.Chapter)
+                .ThenInclude(c => c.Transliterations).ThenInclude(t => t.Language)
                 .FirstOrDefaultAsync(r => r.TextInLatin == latin);
 
             if (root is null)
