@@ -1,5 +1,5 @@
 # Scriptium Backend
-This repository represents backend application of [Scriptium](github.com/scriptium-project)
+This repository represents backend application of [Scriptium](https://github.com/scriptium)
 
 ## Getting Started
 
