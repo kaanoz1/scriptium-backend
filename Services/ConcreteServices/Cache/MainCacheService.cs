@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Text.Json;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
+using Npgsql;
 using ScriptiumBackend.Classes;
 using ScriptiumBackend.Db;
 using ScriptiumBackend.Interfaces;
@@ -99,22 +100,37 @@ public class MainCacheService(ScriptiumDbContext context) : ICacheService
         var now = DateTime.UtcNow;
         var cache = await context.Caches.FirstOrDefaultAsync(c => c.Url == url);
 
-        if (cache is null)
-        {
-            cache = new Util.Cache { Url = url, Data = data, CreatedAt = now, UpdatedAt = now, Records = [] };
-            // Get found nothing to record the first visit on.
-            cache.Records.Add(new Util.CacheRecord { Cache = cache, FetchedAt = now });
-            await context.Caches.AddAsync(cache);
-        }
-        else
-        {
-            if (now - cache.UpdatedAt < (validDuration ?? DefaultLifetime)) return cache;
+        if (cache is null) return await Add(url, data, now);
+        if (now - cache.UpdatedAt < (validDuration ?? DefaultLifetime)) return cache;
 
-            cache.Data = data;
-            cache.UpdatedAt = now;
-        }
-
+        cache.Data = data;
+        cache.UpdatedAt = now;
         await context.SaveChangesAsync();
         return cache;
     }
+
+    private async Task<Util.Cache> Add(string url, string data, DateTime now)
+    {
+        var cache = new Util.Cache { Url = url, Data = data, CreatedAt = now, UpdatedAt = now, Records = [] };
+        // Get found nothing to record the first visit on.
+        var visit = new Util.CacheRecord { Cache = cache, FetchedAt = now };
+        cache.Records.Add(visit);
+        context.Caches.Add(cache);
+
+        try
+        {
+            await context.SaveChangesAsync();
+            return cache;
+        }
+        catch (DbUpdateException ex) when (IsDuplicate(ex))
+        {
+            // Another request saved the same URL first: record the visit on its entry.
+            context.Entry(visit).State = EntityState.Detached;
+            context.Entry(cache).State = EntityState.Detached;
+            return await GetPlainCache(url) ?? cache;
+        }
+    }
+
+    private static bool IsDuplicate(DbUpdateException exception) =>
+        exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation };
 }
