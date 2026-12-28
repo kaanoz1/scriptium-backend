@@ -13,6 +13,8 @@ namespace ScriptiumBackend.Services.ConcreteServices.Cache;
 
 public class MainCacheService(ScriptiumDbContext context) : ICacheService
 {
+    private static readonly TimeSpan DefaultLifetime = TimeSpan.FromDays(10);
+
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
         PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
@@ -86,91 +88,33 @@ public class MainCacheService(ScriptiumDbContext context) : ICacheService
     }
 
 
-    public async Task<Util.Cache> Save<T>(string url, T data, TimeSpan? validDuration = null) where T : ICacheable
+    public Task<Util.Cache> Save<T>(string url, T data, TimeSpan? validDuration = null) where T : ICacheable =>
+        Store(url, JsonSerializer.Serialize(data, JsonOptions), validDuration);
+
+    public Task<Util.Cache> Save<T>(string url, List<T> data, TimeSpan? validDuration = null) where T : ICacheable =>
+        Store(url, JsonSerializer.Serialize(data, JsonOptions), validDuration);
+
+    private async Task<Util.Cache> Store(string url, string data, TimeSpan? validDuration)
     {
-        var duration = validDuration ?? TimeSpan.FromDays(10);
-
-        var existingCache = await context.Caches
-            .FirstOrDefaultAsync(c => c.Url == url);
-
-
-        var serializedData = JsonSerializer.Serialize(data, JsonOptions);
         var now = DateTime.UtcNow;
+        var cache = await context.Caches.FirstOrDefaultAsync(c => c.Url == url);
 
-        Util.Cache resultCache;
-
-        if (existingCache != null)
+        if (cache is null)
         {
-            if ((now - existingCache.UpdatedAt) < duration)
-            {
-                return existingCache;
-            }
-
-            existingCache.Data = serializedData;
-            existingCache.UpdatedAt = now;
-
-            context.Caches.Update(existingCache);
-            resultCache = existingCache;
+            cache = new Util.Cache { Url = url, Data = data, CreatedAt = now, UpdatedAt = now, Records = [] };
+            // Get found nothing to record the first visit on.
+            cache.Records.Add(new Util.CacheRecord { Cache = cache, FetchedAt = now });
+            await context.Caches.AddAsync(cache);
         }
         else
         {
-            var newCache = new Util.Cache
-            {
-                Url = url,
-                Data = serializedData,
-                CreatedAt = now,
-                UpdatedAt = now,
-                Records = []
-            };
+            if (now - cache.UpdatedAt < (validDuration ?? DefaultLifetime)) return cache;
 
-            await context.Caches.AddAsync(newCache);
-            resultCache = newCache;
+            cache.Data = data;
+            cache.UpdatedAt = now;
         }
 
         await context.SaveChangesAsync();
-        return resultCache;
-    }
-
-    public async Task<Util.Cache> Save<T>(string url, List<T> data, TimeSpan? validDuration = null) where T : ICacheable
-    {
-        var duration = validDuration ?? TimeSpan.FromDays(10);
-
-        var existingCache = await context.Caches
-            .FirstOrDefaultAsync(c => c.Url == url);
-
-        var serializedData = JsonSerializer.Serialize(data, JsonOptions);
-        var now = DateTime.UtcNow;
-
-        Util.Cache resultCache;
-
-        if (existingCache != null)
-        {
-            if ((now - existingCache.UpdatedAt) < duration)
-                return existingCache;
-
-
-            existingCache.Data = serializedData;
-            existingCache.UpdatedAt = now;
-
-            context.Caches.Update(existingCache);
-            resultCache = existingCache;
-        }
-        else
-        {
-            var newCache = new Util.Cache
-            {
-                Url = url,
-                Data = serializedData,
-                CreatedAt = now,
-                UpdatedAt = now,
-                Records = []
-            };
-
-            await context.Caches.AddAsync(newCache);
-            resultCache = newCache;
-        }
-
-        await context.SaveChangesAsync();
-        return resultCache;
+        return cache;
     }
 }
