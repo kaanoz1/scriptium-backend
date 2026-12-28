@@ -108,6 +108,22 @@ loader's `normalize_arabic`; `Smart` mode also matches attached particles
 (و ف ب ل ك ال …) and suffixes. Text offsets (`start`/`end`, `matnStart`/`matnEnd`)
 are `[start, end)` character indices into `text`.
 
+## Rate limits
+
+Every visitor has a bucket of requests that refills each second. A request over the limit gets `429`
+with a `Retry-After` header. The numbers are in `Utils/RateLimiting/RateLimiting.cs`.
+
+| Endpoints | Burst | Refill per second |
+|---|---|---|
+| all together | 150 | 10 |
+| `verse-search`, `text-search`, hadith `search`, `narrators` | 60 | 2 |
+| `context-search` | 20 | 1 |
+
+Visitors are told apart by the `CF-Connecting-IP` header, which counts only if the request came from
+Cloudflare or from a proxy in the private network. Requests from the private network without this header
+are our own services (the website's server, the Discord bot) and are not limited. The counts are kept in
+memory, so they start again when the backend restarts.
+
 ## 📄 License
 
 This project is licensed under the [MIT License](LICENCE) on behalf of Scriptium.
