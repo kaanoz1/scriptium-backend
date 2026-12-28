@@ -1,12 +1,14 @@
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Http.Extensions;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Pgvector.EntityFrameworkCore;
 using ScriptiumBackend.Classes.ResponseClasses.SearchResult;
 using ScriptiumBackend.Db;
-using ScriptiumBackend.Dto.Derived.Islam.Quranic.VerseTranslation; 
+using ScriptiumBackend.Dto.Derived.Islam.Quranic.VerseTranslation;
 using ScriptiumBackend.Services.ServiceInterfaces;
+using ScriptiumBackend.Utils.RateLimiting;
 using ScriptiumBackend.Utils.Text;
 
 namespace ScriptiumBackend.Controllers.Islam.Quran;
@@ -23,160 +25,77 @@ public class SearchController(
 
     private const string AllowedCharacters = @"^[\p{L}\p{M}\p{N}\s.,;:'’?!()-]+$";
 
-    private static bool IsArabic(string text) => text.Any(c => c is >= '\u0621' and <= '\u064A');
+    private const string InvalidCharacters = "Only letters, numbers, and basic punctuation are allowed.";
 
-    [HttpGet("context-search")]
-    public async Task<IActionResult> Search(
-        [FromQuery, Required, StringLength(100, MinimumLength = 2), RegularExpression(AllowedCharacters,
-             ErrorMessage = "Only letters, numbers, and basic punctuation are allowed.")]
-        string query)
+    private static readonly TimeSpan CacheLifetime = TimeSpan.FromDays(30);
+
+    [HttpGet("context-search"), EnableRateLimiting(RateLimiting.SemanticSearch)]
+    public Task<IActionResult> Search(
+        [FromQuery, Required, StringLength(100, MinimumLength = 2),
+         RegularExpression(AllowedCharacters, ErrorMessage = InvalidCharacters)]
+        string query) => Respond(query, SearchMeanings);
+
+    [HttpGet("text-search"), EnableRateLimiting(RateLimiting.Search)]
+    public Task<IActionResult> TextSearch(
+        [FromQuery, Required, StringLength(100, MinimumLength = 2),
+         RegularExpression(AllowedCharacters, ErrorMessage = InvalidCharacters)]
+        string query) =>
+        Respond(query, async text => ArabicNormalizer.ContainsArabic(text)
+            ? await SearchVerseTexts(text)
+            : await SearchTranslationTexts(text));
+
+    /// <param name="findIds">Finds verse translations, the best first, or null when the search is unavailable.</param>
+    private async Task<IActionResult> Respond(string query, Func<string, Task<List<long>?>> findIds)
     {
         var cacheKey = Request.GetEncodedPathAndQuery();
 
         try
         {
-            if (await cacheService.Get<SearchResult>(cacheKey) is { } serializedCache)
-            {
-                logger.LogInformation("Cache has been found. Cache.Id: {Id}. Sending.", serializedCache.Raw.Id);
-                return Ok(new { data = serializedCache.Data });
-            }
+            if (await cacheService.Get<SearchResult>(cacheKey) is { } cached)
+                return Ok(new { data = cached.Data });
 
-            var queryEmbedding = await embeddingService.GenerateEmbeddingAsync(query);
-            if (queryEmbedding is null) return BadRequest("Embedding generation failed.");
+            var ids = await findIds(query);
+            if (ids is null)
+                return StatusCode(StatusCodes.Status503ServiceUnavailable, "Semantic search is not available.");
+            if (ids.Count == 0)
+                return Ok(new { data = new SearchResult() });
 
-            var orderedTranslationIds = await db.QVerseTranslations
-                .AsNoTracking()
-                .Where(vt => vt.Embedding != null)
-                .OrderBy(vt => vt.Embedding!.L2Distance(queryEmbedding))
-                .Select(vt => vt.Id)
-                .Take(ResultCount)
-                .ToListAsync();
-
-            if (!orderedTranslationIds.Any())
-                return Ok(new { data = new SearchResult(new List<WithVerse>()) });
-
-            var translationsUnordered = await db.QVerseTranslations
-                .AsNoTrackingWithIdentityResolution() 
-                .Where(vt => orderedTranslationIds.Contains(vt.Id))
-                .AsSplitQuery()
-                
-                .Include(vt => vt.Footnotes)
-                .Include(vt => vt.Translation).ThenInclude(t => t.Language)
-                .Include(vt => vt.Translation).ThenInclude(t => t.Authors).ThenInclude(a => a.Language)
-                .Include(vt => vt.Translation).ThenInclude(t => t.Authors).ThenInclude(a => a.NameTranslations).ThenInclude(nt => nt.Language)
-                
-                .Include(vt => vt.Verse)
-                    .ThenInclude(v => v.Chapter).ThenInclude(c => c.Meanings).ThenInclude(m => m.Language)
-                .Include(vt => vt.Verse)
-                    .ThenInclude(v => v.Chapter).ThenInclude(c => c.Transliterations).ThenInclude(t => t.Language)
-                
-                .Include(vt => vt.Verse)
-                    .ThenInclude(v => v.Transliterations).ThenInclude(t => t.Language)
-                
-                .Include(vt => vt.Verse)
-                    .ThenInclude(v => v.Translations).ThenInclude(t => t.Footnotes)
-                .Include(vt => vt.Verse)
-                    .ThenInclude(v => v.Translations).ThenInclude(t => t.Language)
-                .Include(vt => vt.Verse)
-                    .ThenInclude(v => v.Translations).ThenInclude(t => t.Translation).ThenInclude(t => t.Language)
-                .Include(vt => vt.Verse)
-                    .ThenInclude(v => v.Translations).ThenInclude(t => t.Translation).ThenInclude(t => t.Authors).ThenInclude(a => a.Language)
-                .Include(vt => vt.Verse)
-                    .ThenInclude(v => v.Translations).ThenInclude(t => t.Translation).ThenInclude(t => t.Authors).ThenInclude(a => a.NameTranslations).ThenInclude(nt => nt.Language)
-                
-                .ToListAsync();
-
-            var orderedTranslations = orderedTranslationIds
-                .Select(id => translationsUnordered.FirstOrDefault(vt => vt.Id == id))
-                .Where(vt => vt != null)
-                .Select(vt => vt!.ToWithVerse())
-                .ToList();
-
-            var result = new SearchResult(orderedTranslations);
-
-            await cacheService.Save(cacheKey, result, TimeSpan.FromDays(30));
-
+            var result = new SearchResult(await Load(ids));
+            await cacheService.Save(cacheKey, result, CacheLifetime);
             return Ok(new { data = result });
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "Error in search. Query: {Query}", query);
+            logger.LogError(ex, "Error in search {Path}", cacheKey);
             return StatusCode(500, "Internal server error.");
         }
     }
 
-   [HttpGet("text-search")]
-    public async Task<IActionResult> TextSearch(
-        [FromQuery, Required, StringLength(100, MinimumLength = 2),
-         RegularExpression(AllowedCharacters,
-             ErrorMessage = "Only letters, numbers, and basic punctuation are allowed.")
-        ]
-        string query)
+    /// <summary>The translations with their verses, in the order of the ids.</summary>
+    private async Task<List<WithVerse>> Load(List<long> ids)
     {
-        var cacheKey = Request.GetEncodedPathAndQuery();
+        var translations = await db.QVerseTranslations
+            .AsNoTrackingWithIdentityResolution()
+            .AsSplitQuery()
+            .Where(vt => ids.Contains(vt.Id))
+            .IncludeForSearchResult()
+            .ToDictionaryAsync(vt => vt.Id);
 
-        try
-        {
-            if (await cacheService.Get<SearchResult>(cacheKey) is { } serializedCache)
-            {
-                logger.LogInformation("Cache has been found. Cache.Id: {Id}. Sending.", serializedCache.Raw.Id);
-                return Ok(new { data = serializedCache.Data });
-            }
+        return ids.Where(translations.ContainsKey).Select(id => translations[id].ToWithVerse()).ToList();
+    }
 
-            var orderedTranslationIds = IsArabic(query)
-                ? await SearchVerseTexts(query)
-                : await SearchTranslationTexts(query);
+    private async Task<List<long>?> SearchMeanings(string query)
+    {
+        var queryEmbedding = await embeddingService.GenerateEmbeddingAsync(query);
+        if (queryEmbedding is null) return null;
 
-            if (!orderedTranslationIds.Any())
-                return Ok(new { data = new SearchResult(new List<WithVerse>()) });
-
-            var translationsUnordered = await db.QVerseTranslations
-                .AsNoTrackingWithIdentityResolution()
-                .Where(vt => orderedTranslationIds.Contains(vt.Id))
-                .AsSplitQuery()
-                
-                .Include(vt => vt.Footnotes)
-                .Include(vt => vt.Translation).ThenInclude(t => t.Language)
-                .Include(vt => vt.Translation).ThenInclude(t => t.Authors).ThenInclude(a => a.Language)
-                .Include(vt => vt.Translation).ThenInclude(t => t.Authors).ThenInclude(a => a.NameTranslations).ThenInclude(nt => nt.Language)
-                
-                .Include(vt => vt.Verse)
-                    .ThenInclude(v => v.Chapter).ThenInclude(c => c.Meanings).ThenInclude(m => m.Language)
-                .Include(vt => vt.Verse)
-                    .ThenInclude(v => v.Chapter).ThenInclude(c => c.Transliterations).ThenInclude(t => t.Language)
-                .Include(vt => vt.Verse)
-                    .ThenInclude(v => v.Transliterations).ThenInclude(t => t.Language)
-                
-                .Include(vt => vt.Verse)
-                    .ThenInclude(v => v.Translations).ThenInclude(t => t.Footnotes)
-                .Include(vt => vt.Verse)
-                    .ThenInclude(v => v.Translations).ThenInclude(t => t.Language)
-                .Include(vt => vt.Verse)
-                    .ThenInclude(v => v.Translations).ThenInclude(t => t.Translation).ThenInclude(t => t.Language)
-                .Include(vt => vt.Verse)
-                    .ThenInclude(v => v.Translations).ThenInclude(t => t.Translation).ThenInclude(t => t.Authors).ThenInclude(a => a.Language)
-                .Include(vt => vt.Verse)
-                    .ThenInclude(v => v.Translations).ThenInclude(t => t.Translation).ThenInclude(t => t.Authors).ThenInclude(a => a.NameTranslations).ThenInclude(nt => nt.Language)
-                
-                .ToListAsync();
-
-            var orderedTranslations = orderedTranslationIds
-                .Select(id => translationsUnordered.FirstOrDefault(vt => vt.Id == id))
-                .Where(vt => vt != null)
-                .Select(vt => vt!.ToWithVerse())
-                .ToList();
-
-            var result = new SearchResult(orderedTranslations);
-
-            await cacheService.Save(cacheKey, result, TimeSpan.FromDays(30));
-
-            return Ok(new { data = result });
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "Error in text search. Query: {Query}", query);
-            return StatusCode(500, "Internal server error.");
-        }
+        return await db.QVerseTranslations
+            .AsNoTracking()
+            .Where(vt => vt.Embedding != null)
+            .OrderBy(vt => vt.Embedding!.L2Distance(queryEmbedding))
+            .Select(vt => vt.Id)
+            .Take(ResultCount)
+            .ToListAsync();
     }
 
     private Task<List<long>> SearchTranslationTexts(string query)
