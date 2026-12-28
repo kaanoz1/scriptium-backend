@@ -4,6 +4,7 @@ using ScriptiumBackend.Db;
 using ScriptiumBackend.Services.ConcreteServices.BackgroundServices;
 using ScriptiumBackend.Services.ConcreteServices.Cache;
 using ScriptiumBackend.Services.ConcreteServices.Embedding;
+using ScriptiumBackend.Services.ConcreteServices.Statistics;
 using ScriptiumBackend.Services.ConcreteServices.VerseSearch;
 using ScriptiumBackend.Services.ServiceInterfaces;
 using ScriptiumBackend.Utils.Environment;
@@ -50,6 +51,9 @@ try
     builder.Services.AddHttpClient<IEmbeddingService, OllamaEmbeddingService>();
     builder.Services.AddHostedService<IndexingWorker>();
     builder.Services.AddScoped<VerseSearchService>();
+    builder.Services.AddScoped<QuranFigures>();
+    builder.Services.AddScoped<HadithFigures>();
+    builder.Services.AddScoped<UsageFigures>();
 
     var connectionString = ScriptiumEnvironmentGuard.GetConnectionString();
 
