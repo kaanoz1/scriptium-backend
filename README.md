@@ -108,6 +108,22 @@ loader's `normalize_arabic`; `Smart` mode also matches attached particles
 (و ف ب ل ك ال …) and suffixes. Text offsets (`start`/`end`, `matnStart`/`matnEnd`)
 are `[start, end)` character indices into `text`.
 
+## Statistics
+
+Library-wide figures and anonymous, aggregate reading activity, under
+`api/statistics` (`Controllers/LibraryStatisticsController.cs`):
+
+| Endpoint | Cached for | |
+|---|---|---|
+| `GET overview` | a day | totals of the Qur'an and hadith corpora |
+| `GET quran` | a day | chapter lengths, top roots, longest and shortest verses, translations by language |
+| `GET hadith` | a day | grades, largest books, genres, most mentioned narrators, Qur'an quotations |
+| `GET usage` | an hour | page visits: totals, last 30 UTC days, most read verses and chapters |
+| `GET usage/chapter/{chapter}` · `GET usage/verse/{chapter}/{verse}` | an hour | visits of one page: total and per UTC day of the last year |
+
+A visit is a request answered from or saved to the URL cache, so it counts
+requests, not people. `Utils/PageVisits` decides which URLs are pages.
+
 ## Rate limits
 
 Every visitor has a bucket of requests that refills each second. A request over the limit gets `429`
