@@ -56,15 +56,19 @@ public static class ArabicNormalizer
         return (sb.ToString(), map.ToArray());
     }
 
+    public static bool ContainsArabic(string text) => text.Any(IsArabicLetter);
+
     public static bool IsDiacritic(char c) =>
         c is >= 'ً' and <= 'ٟ' // harakat, tanwin, shadda, sukun, ...
             or 'ٰ'                  // superscript alef
             or >= 'ۖ' and <= 'ۭ' // Qur'anic annotation marks
             or 'ـ';                 // tatweel
 
+    private static bool IsArabicLetter(char c) => c is >= '\u0621' and <= '\u064A';
+
     private static bool IsKept(char c) =>
-        c is >= '\u0621' and <= '\u064A'
-            or >= '\u0671' and <= '\u06D3'
+        IsArabicLetter(c)
+            || c is >= '\u0671' and <= '\u06D3'
             or >= '\u0660' and <= '\u0669'
             or >= '\u06F0' and <= '\u06F9'
             or >= 'a' and <= 'z'
