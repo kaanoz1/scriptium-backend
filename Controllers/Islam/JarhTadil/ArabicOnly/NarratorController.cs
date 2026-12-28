@@ -1,12 +1,14 @@
 using ScriptiumBackend.Model.Derived.Islam.Hadith.ArabicOnly.Enums;
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using ScriptiumBackend.Controllers.Islam.Hadith.ArabicOnly;
 using ScriptiumBackend.Db;
 using ScriptiumBackend.Dto.Derived.Islam.Hadith.ArabicOnly;
 using ScriptiumBackend.Services.ServiceInterfaces;
 using ScriptiumBackend.Utils.Text;
+using ScriptiumBackend.Utils.RateLimiting;
 using HadithModel = ScriptiumBackend.Model.Derived.Islam.Hadith.ArabicOnly.Hadith;
 
 namespace ScriptiumBackend.Controllers.Islam.JarhTadil.ArabicOnly;
@@ -21,7 +23,7 @@ public class NarratorController(
     private const int LinkPreview = 24;
 
     /// <summary>Browse or search narrators, most prolific first.</summary>
-    [HttpGet("narrators")]
+    [HttpGet("narrators"), EnableRateLimiting(RateLimiting.Search)]
     public Task<IActionResult> List(
         [FromQuery, StringLength(100)] string? query = null,
         [FromQuery, EnumDataType(typeof(NarratorRank))] NarratorRank? rank = null,

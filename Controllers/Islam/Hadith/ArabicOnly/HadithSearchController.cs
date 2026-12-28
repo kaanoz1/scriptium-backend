@@ -1,11 +1,13 @@
 using ScriptiumBackend.Model.Derived.Islam.Hadith.ArabicOnly.Enums;
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using ScriptiumBackend.Db;
 using ScriptiumBackend.Dto.Derived.Islam.Hadith.ArabicOnly;
 using ScriptiumBackend.Services.ServiceInterfaces;
 using ScriptiumBackend.Utils.Text;
+using ScriptiumBackend.Utils.RateLimiting;
 
 namespace ScriptiumBackend.Controllers.Islam.Hadith.ArabicOnly;
 
@@ -19,7 +21,7 @@ public class HadithSearchController(
     /// <summary>Counting stops here; the UI shows "10,000+".</summary>
     private const int CountCap = 10_000;
 
-    [HttpGet("search")]
+    [HttpGet("search"), EnableRateLimiting(RateLimiting.Search)]
     public Task<IActionResult> Search(
         [FromQuery, Required, StringLength(100, MinimumLength = 2)] string query,
         [FromQuery] ArabicSearchMode mode = ArabicSearchMode.Smart,

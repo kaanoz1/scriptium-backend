@@ -6,6 +6,7 @@ using ScriptiumBackend.Services.ConcreteServices.Cache;
 using ScriptiumBackend.Services.ConcreteServices.Embedding;
 using ScriptiumBackend.Services.ServiceInterfaces;
 using ScriptiumBackend.Utils.Environment;
+using ScriptiumBackend.Utils.RateLimiting;
 using Serilog;
 
 Log.Logger = new LoggerConfiguration()
@@ -39,6 +40,7 @@ try
         });
     });
 
+    builder.Services.AddScriptiumRateLimiter();
     builder.Services.AddControllers();
     builder.Services.AddOpenApi();
     builder.Services.AddValidation();
@@ -77,6 +79,8 @@ try
 
     app.UseCors("CorsPolicy");
     app.UseSerilogRequestLogging();
+    // After CORS: without its headers a browser could not read the 429.
+    app.UseRateLimiter();
 
     if (app.Environment.IsDevelopment())
     {
