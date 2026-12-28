@@ -51,7 +51,7 @@ public class SearchController(
 
         try
         {
-            if (await cacheService.Get<SearchResult>(cacheKey) is { } cached)
+            if (await cacheService.Get<SearchResult>(cacheKey, CacheLifetime) is { } cached)
                 return Ok(new { data = cached.Data });
 
             var ids = await findIds(query);

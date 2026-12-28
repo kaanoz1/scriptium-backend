@@ -15,7 +15,7 @@ public interface ICacheService
     Task<Cache?> GetPlainCache(string url);
 
 
-    /// <summary>Returns null when the entry is missing or older than <paramref name="maxAge"/>.</summary>
+    /// <summary>Returns null when the entry is missing or older than <paramref name="maxAge"/>, ten days by default.</summary>
     Task<SerializedCache<T>?> Get<T>(string url, TimeSpan? maxAge = null); // where T : ICacheable; # Will be fixed
 
 

@@ -67,7 +67,7 @@ public class MainCacheService(ScriptiumDbContext context) : ICacheService
         if (rawCache is null)
             return null;
 
-        if (maxAge is not null && DateTime.UtcNow - rawCache.UpdatedAt >= maxAge)
+        if (DateTime.UtcNow - rawCache.UpdatedAt >= (maxAge ?? DefaultLifetime))
             return null;
 
         try
