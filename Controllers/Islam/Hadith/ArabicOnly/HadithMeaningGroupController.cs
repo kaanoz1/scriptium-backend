@@ -13,7 +13,7 @@ namespace ScriptiumBackend.Controllers.Islam.Hadith.ArabicOnly;
 public class HadithMeaningGroupController(
     ScriptiumDbContext db,
     ILogger<HadithMeaningGroupController> logger,
-    ICacheService cacheService) : HadithControllerBase(cacheService, logger)
+    ICacheService cacheService) : CachedControllerBase(cacheService, logger)
 {
     private sealed class CompanionRow
     {

@@ -15,7 +15,7 @@ namespace ScriptiumBackend.Controllers.Islam.Hadith.ArabicOnly;
 public class HadithCorpusController(
     ScriptiumDbContext db,
     ILogger<HadithCorpusController> logger,
-    ICacheService cacheService) : HadithControllerBase(cacheService, logger)
+    ICacheService cacheService) : CachedControllerBase(cacheService, logger)
 {
     private const int SitemapPageSize = 45_000;
 

@@ -14,7 +14,7 @@ namespace ScriptiumBackend.Controllers.Islam.Hadith.ArabicOnly;
 public class HadithSearchController(
     ScriptiumDbContext db,
     ILogger<HadithSearchController> logger,
-    ICacheService cacheService) : HadithControllerBase(cacheService, logger)
+    ICacheService cacheService) : CachedControllerBase(cacheService, logger)
 {
     /// <summary>Counting stops here; the UI shows "10,000+".</summary>
     private const int CountCap = 10_000;

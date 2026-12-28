@@ -16,7 +16,7 @@ namespace ScriptiumBackend.Controllers.Islam.JarhTadil.ArabicOnly;
 public class NarratorController(
     ScriptiumDbContext db,
     ILogger<NarratorController> logger,
-    ICacheService cacheService) : HadithControllerBase(cacheService, logger)
+    ICacheService cacheService) : CachedControllerBase(cacheService, logger)
 {
     private const int LinkPreview = 24;
 

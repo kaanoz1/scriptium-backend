@@ -12,7 +12,7 @@ namespace ScriptiumBackend.Controllers.Islam.Hadith.ArabicOnly;
 public class HadithBookController(
     ScriptiumDbContext db,
     ILogger<HadithBookController> logger,
-    ICacheService cacheService) : HadithControllerBase(cacheService, logger)
+    ICacheService cacheService) : CachedControllerBase(cacheService, logger)
 {
     [HttpGet("book/{bookId:int}")]
     public Task<IActionResult> Get([FromRoute, Range(1, int.MaxValue)] int bookId) => Cached<BookComplete>(async () =>

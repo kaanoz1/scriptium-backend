@@ -13,7 +13,7 @@ namespace ScriptiumBackend.Controllers.Islam.Hadith.ArabicOnly;
 public class HadithController(
     ScriptiumDbContext db,
     ILogger<HadithController> logger,
-    ICacheService cacheService) : HadithControllerBase(cacheService, logger)
+    ICacheService cacheService) : CachedControllerBase(cacheService, logger)
 {
     private const int OtherNarrationCount = 8;
 

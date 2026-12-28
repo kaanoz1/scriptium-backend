@@ -13,7 +13,7 @@ namespace ScriptiumBackend.Controllers.Islam.JarhTadil.ArabicOnly;
 public class ScholarController(
     ScriptiumDbContext db,
     ILogger<ScholarController> logger,
-    ICacheService cacheService) : HadithControllerBase(cacheService, logger)
+    ICacheService cacheService) : CachedControllerBase(cacheService, logger)
 {
     [HttpGet("scholars")]
     public Task<IActionResult> List() => Cached<ScholarList>(async () => new ScholarList

@@ -13,7 +13,7 @@ namespace ScriptiumBackend.Controllers.Islam.Hadith.ArabicOnly;
 public class HadithTopicController(
     ScriptiumDbContext db,
     ILogger<HadithTopicController> logger,
-    ICacheService cacheService) : HadithControllerBase(cacheService, logger)
+    ICacheService cacheService) : CachedControllerBase(cacheService, logger)
 {
     /// <summary>Top-level subjects (children of the tree's single root).</summary>
     [HttpGet("topics")]
