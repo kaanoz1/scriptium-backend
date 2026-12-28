@@ -4,6 +4,7 @@ using ScriptiumBackend.Db;
 using ScriptiumBackend.Services.ConcreteServices.BackgroundServices;
 using ScriptiumBackend.Services.ConcreteServices.Cache;
 using ScriptiumBackend.Services.ConcreteServices.Embedding;
+using ScriptiumBackend.Services.ConcreteServices.VerseSearch;
 using ScriptiumBackend.Services.ServiceInterfaces;
 using ScriptiumBackend.Utils.Environment;
 using ScriptiumBackend.Utils.RateLimiting;
@@ -48,6 +49,7 @@ try
     builder.Services.AddScoped<ICacheService, MainCacheService>();
     builder.Services.AddHttpClient<IEmbeddingService, OllamaEmbeddingService>();
     builder.Services.AddHostedService<IndexingWorker>();
+    builder.Services.AddScoped<VerseSearchService>();
 
     var connectionString = ScriptiumEnvironmentGuard.GetConnectionString();
 
